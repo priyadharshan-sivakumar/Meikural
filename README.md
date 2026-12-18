@@ -1,5 +1,5 @@
 ﻿<p align="center">
-  <img src="assets/meikural_logo.png" alt="MeiKural Logo" width="220" />
+  <img src="assets/meikural new logo.png" alt="MeiKural Logo" width="220" />
 </p>
 
 # MeiKural
