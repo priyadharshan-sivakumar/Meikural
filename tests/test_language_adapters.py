@@ -15,9 +15,23 @@ V4_27_CLASSES = {
 }
 
 
-def test_lexicons_cover_all_27_v4_classes():
-    assert V4_27_CLASSES.issubset(TAMIL_LEXICON.keys())
-    assert V4_27_CLASSES.issubset(HINDI_LEXICON.keys())
+V5_28_CLASSES = V4_27_CLASSES | {"hospital"}
+
+
+def test_lexicons_cover_all_28_v5_classes():
+    assert V5_28_CLASSES.issubset(TAMIL_LEXICON.keys())
+    assert V5_28_CLASSES.issubset(HINDI_LEXICON.keys())
+
+
+def test_hospital_tamil_dative_and_hindi_sov():
+    ta = translate_gloss_multilingual(["mother", "hospital", "go"], lang="ta")
+    assert ta.text == (
+        "அம்மா "
+        "மருத்துவமனைக்கு "
+        "போகிறார்கள்."
+    )
+    hi = translate_gloss_multilingual(["he", "hospital", "go"], lang="hi")
+    assert hi.text == "वह अस्पताल जा रहा है."
 
 
 def test_tamil_sov_statements_and_questions():
