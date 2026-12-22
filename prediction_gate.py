@@ -3,7 +3,9 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-DEFAULT_MIN_CONFIDENCE = 0.45
+# Calibrated on V4 validation split (experiments/calibrate_gate.py):
+# val 38/54 (70.4% cov, 92.1% sel acc, 5/8 errs caught); test 55/81 (67.9% cov, 94.5% sel acc, 6/9 errs caught)
+DEFAULT_MIN_CONFIDENCE = 0.25
 DEFAULT_MIN_MARGIN = 0.15
 UNKNOWN_LABEL = "Unknown / Not in vocab"
 

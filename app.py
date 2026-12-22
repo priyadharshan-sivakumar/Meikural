@@ -17,6 +17,7 @@ from streamlit_webrtc import webrtc_streamer, WebRtcMode, VideoProcessorBase
 from signova_features import transform_sequences
 from isl_translator import translate_gloss_hybrid
 from emotion_tracker import MeiEmotionTracker
+from language_adapters import HINDI_LEXICON, SUPPORTED_LANGUAGES, TAMIL_LEXICON, translate_gloss_multilingual
 from prediction_gate import (
     DEFAULT_MIN_CONFIDENCE,
     DEFAULT_MIN_MARGIN,
@@ -395,21 +396,46 @@ def predict_video_clip(video_path: str, model, classes):
     }
 
 
-def render_browser_tts(text: str, pitch: float = 1.0, rate: float = 0.95):
+def render_browser_tts(
+    text: str,
+    pitch: float = 1.0,
+    rate: float = 0.95,
+    lang: str = "en-IN",
+):
     safe_text = json.dumps(text)
+    safe_lang = json.dumps(lang)
     components.html(
         f"""
         <script>
             window.speechSynthesis.cancel();
             const utterance = new SpeechSynthesisUtterance({safe_text});
-            utterance.lang = "en-IN";
+            const targetLang = {safe_lang};
+            utterance.lang = targetLang;
             utterance.pitch = {pitch};
             utterance.rate = {rate};
+            const voices = window.speechSynthesis.getVoices();
+            const match =
+                voices.find((v) => v.lang === targetLang) ||
+                voices.find((v) =>
+                    v.lang.toLowerCase().startsWith(targetLang.slice(0, 2).toLowerCase())
+                );
+            if (match) utterance.voice = match;
             window.speechSynthesis.speak(utterance);
         </script>
         """,
         height=0,
     )
+
+
+def _emotion_punctuation(emotion: str, enabled: bool) -> str:
+    if not enabled:
+        return "."
+    helper = MeiEmotionTracker.__new__(MeiEmotionTracker)
+    helper.current_emotion = emotion
+    probe = helper.modulate_sentence("ok.", emotion).strip()
+    if probe and probe[-1] in ("?", "!", "."):
+        return probe[-1]
+    return "."
 
 
 # -----------------------------------------
@@ -462,6 +488,21 @@ with st.sidebar:
         value=True,
         help="Speaks each recognized English word as soon as you complete the sign.",
     )
+    output_lang = st.selectbox(
+        "Output Language (Sentence & TTS)",
+        options=list(SUPPORTED_LANGUAGES.keys()),
+        format_func=lambda code: (
+            f"{SUPPORTED_LANGUAGES[code].name} ({SUPPORTED_LANGUAGES[code].native_name})"
+        ),
+        index=0,
+        help="English uses offline SOV-to-SVO + optional Gemini; Tamil & Hindi use offline SOV adapters.",
+    )
+    lang_spec = SUPPORTED_LANGUAGES[output_lang]
+    if output_lang != "en":
+        st.caption(
+            f"Offline SOV adapter active (`{lang_spec.bcp47}`). "
+            "If voice output is silent, install the matching OS/Edge language voice pack."
+        )
 
 tab_live, tab_upload, tab_arch = st.tabs([
     ":material/videocam: Live Webcam Tracking",
@@ -519,7 +560,17 @@ with tab_live:
                         )
 
                 if auto_speak_words and len(words) > st.session_state.last_spoken_len:
-                    render_browser_tts(words[-1], prosody["pitch"], prosody["rate"])
+                    spoken_word = words[-1]
+                    if output_lang == "ta":
+                        spoken_word = TAMIL_LEXICON.get(spoken_word.lower(), spoken_word)
+                    elif output_lang == "hi":
+                        spoken_word = HINDI_LEXICON.get(spoken_word.lower(), spoken_word)
+                    render_browser_tts(
+                        spoken_word,
+                        prosody["pitch"],
+                        prosody["rate"],
+                        lang=lang_spec.bcp47,
+                    )
                 st.session_state.last_spoken_len = len(words)
             else:
                 words = st.session_state.manual_words
@@ -544,22 +595,33 @@ with tab_live:
             st.markdown("**Chained ISL Gloss Sequence (SOV Order):**")
             if words:
                 st.code("  →  ".join(words))
-                raw_eng, mode_tag = translate_gloss_hybrid(words, use_cloud=use_cloud_llm)
+                if output_lang == "en":
+                    raw_text, mode_tag = translate_gloss_hybrid(words, use_cloud=use_cloud_llm)
+                    helper = MeiEmotionTracker.__new__(MeiEmotionTracker)
+                    helper.current_emotion = emotion
+                    final_text = (
+                        helper.modulate_sentence(raw_text, emotion) if use_mei_emotion else raw_text
+                    )
+                else:
+                    punct = _emotion_punctuation(emotion, use_mei_emotion)
+                    adapted = translate_gloss_multilingual(words, lang=output_lang, punctuation=punct)
+                    final_text, mode_tag = adapted.text, adapted.mode
 
-                helper = MeiEmotionTracker.__new__(MeiEmotionTracker)
-                helper.current_emotion = emotion
-                final_eng = helper.modulate_sentence(raw_eng, emotion) if use_mei_emotion else raw_eng
-
-                st.markdown(f"**Smoothed English Sentence** (`{mode_tag}` | `{emotion}`):")
-                st.success(f"### {final_eng}")
+                st.markdown(f"**Smoothed {lang_spec.name} Sentence** (`{mode_tag}` | `{emotion}`):")
+                st.success(f"### {final_text}")
 
                 if st.button(
-                    "Speak Full English Sentence",
+                    f"Speak Full {lang_spec.name} Sentence",
                     icon=":material/volume_up:",
                     type="primary",
                     use_container_width=True,
                 ):
-                    render_browser_tts(final_eng, prosody["pitch"], prosody["rate"])
+                    render_browser_tts(
+                        final_text,
+                        prosody["pitch"],
+                        prosody["rate"],
+                        lang=lang_spec.bcp47,
+                    )
             else:
                 st.caption("No words chained yet. Perform a sign on camera to start building a sentence.")
 
@@ -619,22 +681,36 @@ with tab_upload:
 
         if st.session_state.upload_predictions:
             preds = st.session_state.upload_predictions
-            top = preds[0]
-            st.success(f"**Top Prediction:** `{top['label']}` ({top['confidence']*100:.1f}%)")
+            decision = gate_predictions(
+                preds,
+                min_conf=MIN_SENTENCE_CONFIDENCE,
+                min_margin=MIN_TOP2_MARGIN,
+            )
+            if decision.accepted:
+                st.success(
+                    f"**Top Prediction:** `{decision.label}` "
+                    f"({decision.confidence*100:.1f}%, margin {decision.margin*100:.1f}%)"
+                )
+            else:
+                st.warning(
+                    f"**{UNKNOWN_LABEL}** "
+                    f"(top guess `{preds[0]['label']}` at {decision.confidence*100:.1f}%, "
+                    f"margin {decision.margin*100:.1f}%, reason: `{decision.reason}`)"
+                )
             for item in preds[:3]:
                 st.progress(
                     min(max(item["confidence"], 0.0), 1.0),
                     text=f"{item['label']} — {item['confidence']*100:.1f}%",
                 )
-            if st.button(
-                f"Add '{top['label']}' to Sentence",
+            if decision.accepted and st.button(
+                f"Add '{decision.label}' to Sentence",
                 icon=":material/add:",
                 use_container_width=True,
             ):
                 if ctx.video_processor is not None:
-                    ctx.video_processor.add_word(top["label"])
+                    ctx.video_processor.add_word(decision.label)
                 else:
-                    st.session_state.manual_words.append(top["label"])
+                    st.session_state.manual_words.append(decision.label)
                 st.rerun()
 
     with col_s:
@@ -646,10 +722,18 @@ with tab_upload:
 
         if st.session_state.manual_words:
             st.code("  →  ".join(st.session_state.manual_words))
-            eng, tag = translate_gloss_hybrid(st.session_state.manual_words, use_cloud=use_cloud_llm)
-            st.info(f"**[{tag}]** {eng}")
-            if st.button("Speak Sandbox Sentence", icon=":material/volume_up:"):
-                render_browser_tts(eng)
+            if output_lang == "en":
+                sandbox_text, tag = translate_gloss_hybrid(
+                    st.session_state.manual_words, use_cloud=use_cloud_llm
+                )
+            else:
+                adapted = translate_gloss_multilingual(
+                    st.session_state.manual_words, lang=output_lang
+                )
+                sandbox_text, tag = adapted.text, adapted.mode
+            st.info(f"**[{tag}]** {sandbox_text}")
+            if st.button(f"Speak Sandbox {lang_spec.name} Sentence", icon=":material/volume_up:"):
+                render_browser_tts(sandbox_text, lang=lang_spec.bcp47)
 
 # -----------------------------------------
 # TAB 3: ARCHITECTURE & BENCHMARKS

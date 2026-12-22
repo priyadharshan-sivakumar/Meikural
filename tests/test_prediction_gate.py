@@ -18,13 +18,24 @@ def test_accepts_confident_separated_prediction():
 
 def test_rejects_low_confidence():
     preds = [
-        {"label": "friend", "confidence": 0.38},
-        {"label": "market", "confidence": 0.10},
+        {"label": "friend", "confidence": 0.22},
+        {"label": "market", "confidence": 0.04},
     ]
     res = gate_predictions(preds)
     assert res.accepted is False
     assert res.label == UNKNOWN_LABEL
     assert res.reason == "low_confidence"
+
+
+def test_accepts_moderate_confidence_with_wide_margin():
+    preds = [
+        {"label": "friend", "confidence": 0.38},
+        {"label": "market", "confidence": 0.10},
+    ]
+    res = gate_predictions(preds)
+    assert res.accepted is True
+    assert res.label == "friend"
+    assert res.margin == pytest.approx(0.28)
 
 
 def test_rejects_small_top1_top2_margin():
