@@ -4,6 +4,14 @@
 
 # MeiKural
 
+![CI](https://github.com/priyadharshan-sivakumar/Meikural/actions/workflows/ci.yml/badge.svg)
+![Python](https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-1.10.0-F7931E?logo=scikitlearn&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-1.68.0-FF4B4B?logo=streamlit&logoColor=white)
+![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
+
+**Slide Deck:** [Project Documentation PDF](docs/meikural_documentation.pdf) | **Model Specs:** [V4 Model Card](models/MODEL_CARD.md) | **History:** [Changelog](CHANGELOG.md)
+
 **Real-Time Indian Sign Language (ISL) to English & Expression-Aware Voice Translator**
 
 **MeiKural** (*Mei* = gesture and facial expression; *Kural* = voice) captures live ISL word signs and facial cues from a webcam or video, converts raw gloss sequences into grammatical English sentences, and speaks them aloud with expression-adjusted tone.
@@ -146,7 +154,7 @@ The baseline model achieved **44.44% test accuracy (36/81)** with **0.57 macro p
 | 5. Norm+Vel + ExtraTrees | 4,454 | 87.04% | 59.26% | 65.65% | 23 / 81 |
 | **V4 Final: Handshape + ExtraTrees** | **5,940** | **87.04%** | **88.89%** | **88.24%** | — |
 
-### 5. Target 5 Hard Classes: Baseline vs. V4 (`test_v4_handshape.py`)
+### 5. Target 5 Hard Classes: Baseline vs. V4 (`experiments/test_v4_handshape.py`)
 
 | Class | Baseline Precision / Recall / F1 | V4 Precision / Recall / F1 |
 |---|---:|---:|
@@ -160,7 +168,7 @@ The baseline model achieved **44.44% test accuracy (36/81)** with **0.57 macro p
 
 ## Visualization Screenshots
 
-> *Note: Earlier plot/terminal titles show `SIGNOVA`, the project's former internal name before being renamed to **MeiKural**. Upload the 8 images below into a `Visualizations/` folder in this repository.*
+> *Note: Earlier plot/terminal titles show `SIGNOVA`, the project's former internal name before being renamed to **MeiKural**.*
 
 ### 1. Hand Detection Over Time
 
@@ -307,6 +315,16 @@ GEMINI_API_KEY = "your-api-key"
 MeiKural combines real-time MediaPipe hand and face landmark tracking, canonical 3D hand-shape classification (`ExtraTreesClassifier` V4), facial-expression prosody modulation, and an offline-first hybrid ISL-to-English grammar engine. Systematic error analysis, preprocessing testing, and model benchmarking raised test accuracy from **44.44% (baseline)** to **59.26% (`Norm+Vel + ExtraTrees`)** and **88.89% (`88.24%` Macro-F1)** in V4 across 27 ISL classes (81 test clips), while empirically rejecting CLAHE (`-2.99 pp`). Future work focuses on open-set `UNKNOWN` sign handling, expanding vocabulary beyond 27 words, and plugging in Tamil and Hindi translation/TTS adapters without retraining the vision model.
 
 ---
+
+## Limitations & Responsible Use
+
+- **27-word isolated vocabulary:** Evaluates 81 held-out test clips (3 per class; 1 clip is ~1.23 pp). Future V5 work targets signer-independent splits and stratified cross-validation.
+- **Closed-set classification:** Out-of-vocabulary gestures can trigger false predictions until confidence + margin gating or an explicit `UNKNOWN` class is added.
+- **Assistive prototype:** Intended for accessibility research and prototyping, not as a replacement for certified ISL interpreters.
+
+## License
+
+This project's source code is licensed under the [MIT License](LICENSE). Third-party datasets (such as `isl_isolated_40words`) and pre-trained models (MediaPipe `.task` files) remain subject to their respective licenses and terms.
 
 ## Author
 
