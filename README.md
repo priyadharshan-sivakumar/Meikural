@@ -319,7 +319,7 @@ MeiKural combines real-time MediaPipe hand and face landmark tracking, canonical
 ## Limitations & Responsible Use
 
 - **27-word isolated vocabulary:** Evaluates 81 held-out test clips (3 per class; 1 clip is ~1.23 pp). Future V5 work targets signer-independent splits and stratified cross-validation.
-- **Closed-set classification:** Out-of-vocabulary gestures can trigger false predictions until confidence + margin gating or an explicit `UNKNOWN` class is added.
+- **Closed-set classification:** Inference now applies a calibrated confidence + Top-1/Top-2 margin gate (`0.25 / 0.15` via `prediction_gate.py`) to flag ambiguous predictions as `Unknown / Not in vocab`; full out-of-vocabulary rejection still needs an explicit `UNKNOWN` class in V5.
 - **Assistive prototype:** Intended for accessibility research and prototyping, not as a replacement for certified ISL interpreters.
 
 ## License

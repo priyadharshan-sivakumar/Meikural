@@ -16,7 +16,7 @@ py-modules = ["signova_features", "isl_translator", "emotion_tracker", "predicti
 
 [tool.ruff]
 line-length = 100
-exclude = [".venv", "Visualizations", "models", "docs"]
+exclude = [".venv", "Visualizations", "models", "docs", "notebooks"]
 
 [tool.ruff.lint]
 # Start with syntax and undefined-name checks; widen to ["E", "F", "I"] once older scripts are cleaned up
