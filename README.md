@@ -248,7 +248,8 @@ Meikural/
 ├── models/
 │   ├── face_landmarker.task
 │   ├── hand_landmarker.task
-│   └── signova_et_v4.pkl
+│   ├── signova_et_v5.pkl      # active 28-class model (6.06 MiB)
+│   └── signova_et_v4.pkl      # frozen 27-class baseline
 │
 ├── training/
 │   ├── create_split.py
