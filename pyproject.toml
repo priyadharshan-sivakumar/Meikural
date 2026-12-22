@@ -12,7 +12,7 @@ license-files = ["LICENSE"]
 requires-python = ">=3.11"
 
 [tool.setuptools]
-py-modules = ["signova_features", "isl_translator", "emotion_tracker"]
+py-modules = ["signova_features", "isl_translator", "emotion_tracker", "prediction_gate"]
 
 [tool.ruff]
 line-length = 100

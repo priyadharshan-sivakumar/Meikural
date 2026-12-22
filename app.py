@@ -1,4 +1,4 @@
-﻿import os
+import os
 import json
 import time
 import tempfile
@@ -17,6 +17,12 @@ from streamlit_webrtc import webrtc_streamer, WebRtcMode, VideoProcessorBase
 from signova_features import transform_sequences
 from isl_translator import translate_gloss_hybrid
 from emotion_tracker import MeiEmotionTracker
+from prediction_gate import (
+    DEFAULT_MIN_CONFIDENCE,
+    DEFAULT_MIN_MARGIN,
+    UNKNOWN_LABEL,
+    gate_predictions,
+)
 
 # -----------------------------------------
 # PATHS & PAGE CONFIG
@@ -51,10 +57,18 @@ except Exception:
 # -----------------------------------------
 
 SEQUENCE_LENGTH = 30
+from prediction_gate import (
+    DEFAULT_MIN_CONFIDENCE,
+    DEFAULT_MIN_MARGIN,
+    UNKNOWN_LABEL,
+    gate_predictions,
+)
+
 MIN_GESTURE_FRAMES = 8
 MAX_GESTURE_FRAMES = 90
 END_NO_HAND_FRAMES = 8
-MIN_SENTENCE_CONFIDENCE = 0.25
+MIN_SENTENCE_CONFIDENCE = DEFAULT_MIN_CONFIDENCE
+MIN_TOP2_MARGIN = DEFAULT_MIN_MARGIN
 
 FOREHEAD_LINE_RATIO = 0.32
 CHEEK_LINE_RATIO = 0.52
@@ -179,13 +193,19 @@ class MeikuralVideoProcessor(VideoProcessorBase):
         preds, _ = run_v4_inference(self.gesture_frames, self.model, self.classes)
         self.gesture_frames.clear()
 
-        top = preds[0]
+        decision = gate_predictions(
+            preds,
+            min_conf=MIN_SENTENCE_CONFIDENCE,
+            min_margin=MIN_TOP2_MARGIN,
+        )
         with self.lock:
-            self.last_prediction = top["label"]
-            self.last_confidence = top["confidence"]
+            self.last_confidence = decision.confidence
             self.top3_predictions = preds[:3]
-            if top["confidence"] >= MIN_SENTENCE_CONFIDENCE:
-                self.sentence_words.append(top["label"])
+            if decision.accepted:
+                self.last_prediction = decision.label
+                self.sentence_words.append(decision.label)
+            else:
+                self.last_prediction = UNKNOWN_LABEL
 
     def pop_word(self):
         with self.lock:
