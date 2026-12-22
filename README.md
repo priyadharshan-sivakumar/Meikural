@@ -39,7 +39,7 @@ The analysis focuses on:
 - Prediction bias and top confused sign pairs in the baseline model
 - Performance comparison across 6 feature/model configurations (`Raw`, `Norm+Vel` with RBF SVM, Linear SVM, Logistic Regression, MLP, and ExtraTrees)
 - Effect of canonical 3D hand-shape features on hard confused pairs (`she`, `mother`, `father`, `no`, `yes`)
-- Handling out-of-vocabulary gestures in a closed-set 27-class classifier
+- Handling out-of-vocabulary gestures in a closed-set 28-class classifier (`0.25/0.15` margin gate active; explicit webcam `UNKNOWN` class planned for V6)
 
 ### Dataset Name
 - `isl_isolated_40words` (27 active ISL word classes trained in V4)
@@ -87,7 +87,7 @@ The target variable is the isolated **ISL word class** across **27 trained class
 - Python (`.venv`)
 - NumPy (`2.5.5`)
 - Scikit-learn (`1.10.0`) — `ExtraTreesClassifier`, SVM, Logistic Regression, MLP
-- Joblib (`1.6.0`) — model serialization (`models/signova_et_v4.pkl`, 55.49 MB)
+- Joblib (`1.6.0`) — model serialization (`models/signova_et_v5.pkl`, `6.06 MiB` with `compress=3`; frozen V4 baseline `signova_et_v4.pkl`, `55.49 MB`, retained)
 - MediaPipe (`1.3.0`) — HandLandmarker & FaceLandmarker
 - OpenCV (`cv2`) — video capture, CLAHE/gamma experiments, desktop loop
 - Matplotlib — movement trajectories and preprocessing comparison plots
@@ -211,7 +211,7 @@ The baseline model achieved **44.44% test accuracy (36/81)** with **0.57 macro p
 3. **Target confused classes recovered completely:** On the 5 evaluated hard classes, `she`, `mother`, `father`, and `no` reached **1.00 F1** in V4, while `yes` rose from **0.50** to **0.86 F1** (recall `1.00`).
 4. **ExtraTrees outperformed linear and neural alternatives:** Under the identical `Norm+Vel` feature set, `ExtraTrees` achieved **87.04% val / 59.26% test / 65.65% Macro-F1**, outperforming RBF SVM (`45.68%` test), Linear SVM (`50.62%`), Logistic Regression (`50.62%`), and MLP (`44.44%`).
 5. **CLAHE degraded MediaPipe detection:** Adaptive contrast enhancement reduced detected frames from **38/67 (56.72%)** to **36/67 (53.73%)**, a **-2.99 percentage point** drop, showing why preprocessing must be validated empirically before entering production.
-6. **Closed-set & environment constraints:** `models/signova_et_v4.pkl` requires `scikit-learn==1.10.0` (older versions such as `1.8.0` raise `Tree.__cinit__` `TypeError`), and closed-set probabilities always sum to `1.0`, meaning unfamiliar signs need an explicit rejection gate or `UNKNOWN` class.
+6. **Closed-set & environment constraints:** `models/signova_et_v5.pkl` (and frozen V4 `signova_et_v4.pkl`) requires `scikit-learn==1.10.0` (older versions such as `1.8.0` raise `Tree.__cinit__` `TypeError`), and closed-set probabilities sum to `1.0`, meaning unfamiliar signs rely on the `0.25/0.15` confidence-margin gate until an explicit webcam `UNKNOWN` class is added in V6. See [`models/MODEL_CARD_V5.md`](models/MODEL_CARD_V5.md) for V5 metrics and domain caveats.
 
 ---
 
@@ -219,9 +219,9 @@ The baseline model achieved **44.44% test accuracy (36/81)** with **0.57 macro p
 
 - **Keep CLAHE disabled** in the live pipeline based on the `-2.99 pp` detection drop; evaluate alternative low-light fixes (such as gamma correction) against the same frame-detection benchmark before adopting them.
 - **Add an Unknown/Margin rejection gate in `app.py`:** Raise the confidence cutoff (e.g., starting around `0.45`) and enforce a Top-1 vs. Top-2 margin check (starting around `0.15`), calibrated on held-out and out-of-vocabulary clips, so unfamiliar signs output `Unknown / Not in vocab`.
-- **Expand vocabulary with an explicit `UNKNOWN` class (V5):** Collect additional signs beyond 27 classes and include varied non-target clips so open-set rejection is learned directly.
+- **Expand vocabulary with an explicit `UNKNOWN` class (V6):** V5 (`v1.2.0`) expanded to 28 classes (`hospital`, `91.36%` `ISL500` test, `98.2% @ 70.4%` gated); V6 will collect varied webcam non-sign clips and revisit `okay` once cross-signer clips are available.
 - **Decouple future languages downstream:** Keep the vision model outputting language-agnostic ISL gloss tokens so Tamil and Hindi (which share SOV word order with ISL) can be added as grammar/TTS adapters without retraining the classifier.
-- **Preserve reproducibility & repo scalability:** Keep `requirements.txt` pinned to `scikit-learn==1.10.0`, and move `models/signova_et_v4.pkl` (55.49 MB) to **GitHub Releases** before future model versions approach GitHub's 100 MB file limit.
+- **Preserve reproducibility & repo scalability:** Keep `requirements.txt` pinned to `scikit-learn==1.10.0`. V5 compresses down to `6.06 MiB` (`compress=3`); move frozen `models/signova_et_v4.pkl` (`55.49 MB`) to **GitHub Releases** before future model versions grow large.
 
 ---
 

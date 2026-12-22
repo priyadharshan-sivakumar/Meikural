@@ -1,3 +1,5 @@
+> **Historical V4 baseline:** The active inference model is V5 (`models/signova_et_v5.pkl`) — see [`MODEL_CARD_V5.md`](MODEL_CARD_V5.md).
+
 # Model Card — MeiKural V4 (`signova_et_v4.pkl`)
 
 ## Overview
