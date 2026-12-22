@@ -31,7 +31,7 @@ from prediction_gate import (
 
 BASE_DIR = Path(__file__).resolve().parent
 LOGO_PATH = BASE_DIR / "assets" / "meikural_logo.png"
-MODEL_PATH = BASE_DIR / "models" / "signova_et_v4.pkl"
+MODEL_PATH = BASE_DIR / "models" / "signova_et_v5.pkl"
 HAND_MODEL_PATH = BASE_DIR / "models" / "hand_landmarker.task"
 FACE_MODEL_PATH = BASE_DIR / "models" / "face_landmarker.task"
 RAW_DATASET_DIR = BASE_DIR / "data" / "raw" / "isl_isolated_40words"
@@ -461,7 +461,7 @@ with col_header:
     )
 
 if not MODEL_PATH.exists() or not HAND_MODEL_PATH.exists():
-    st.error("Missing `models/signova_et_v4.pkl` or `models/hand_landmarker.task`.")
+    st.error("Missing `models/signova_et_v5.pkl` or `models/hand_landmarker.task`.")
     st.stop()
 
 model, classes, feat_version = load_meikural_model()

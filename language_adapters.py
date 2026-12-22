@@ -30,7 +30,7 @@ SUPPORTED_LANGUAGES: dict[str, LanguageSpec] = {
 _WH_WORDS = {"what", "where"}
 _VERBS = {"drink", "eat", "go", "help", "sit"}
 
-# Tamil lexicon covering all 27 V4 ISL classes (+ optional "i")
+# Tamil lexicon covering all 28 V5 ISL classes (+ optional "i")
 TAMIL_LEXICON: dict[str, str] = {
     "i": "நான்",
     "you": "நீங்கள்",
@@ -44,6 +44,7 @@ TAMIL_LEXICON: dict[str, str] = {
     "teacher": "ஆசிரியர்",
     "school": "பள்ளி",
     "market": "சந்தை",
+    "hospital": "மருத்துவமனை",
     "food": "உணவு",
     "water": "தண்ணீர்",
     "tea": "தேநீர்",
@@ -121,9 +122,10 @@ _TAMIL_VERB_FORMS: dict[str, dict[str, str]] = {
 _TAMIL_DATIVE_PLACES: dict[str, str] = {
     "school": "பள்ளிக்கு",
     "market": "சந்தைக்கு",
+    "hospital": "மருத்துவமனைக்கு",
 }
 
-# Hindi lexicon covering all 27 V4 ISL classes (+ optional "i")
+# Hindi lexicon covering all 28 V5 ISL classes (+ optional "i")
 HINDI_LEXICON: dict[str, str] = {
     "i": "मैं",
     "you": "आप",
@@ -137,6 +139,7 @@ HINDI_LEXICON: dict[str, str] = {
     "teacher": "शिक्षक",
     "school": "स्कूल",
     "market": "बाज़ार",
+    "hospital": "अस्पताल",
     "food": "खाना",
     "water": "पानी",
     "tea": "चाय",

@@ -22,7 +22,7 @@ from prediction_gate import (
 )
 
 BASE_DIR = Path(__file__).resolve().parent
-MODEL_PATH = BASE_DIR / "models" / "signova_et_v4.pkl"
+MODEL_PATH = BASE_DIR / "models" / "signova_et_v5.pkl"
 HAND_MODEL_PATH = BASE_DIR / "models" / "hand_landmarker.task"
 FACE_MODEL_PATH = BASE_DIR / "models" / "face_landmarker.task"
 

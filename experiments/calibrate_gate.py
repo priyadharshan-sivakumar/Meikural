@@ -6,8 +6,8 @@ import numpy as np
 from prediction_gate import DEFAULT_MIN_CONFIDENCE, DEFAULT_MIN_MARGIN
 from signova_features import transform_sequences
 
-DATA_FILE = Path("data/processed/signova_sequences_detected.npz")
-MODEL_FILE = Path("models/signova_et_v4.pkl")
+DATA_FILE = Path("data/processed/signova_sequences_v5.npz")
+MODEL_FILE = Path("models/signova_et_v5.pkl")
 
 
 def evaluate_gate(probs, y_true, classes, min_conf, min_margin):
@@ -80,8 +80,9 @@ def main():
     X, y, splits = data["X"], data["y"], data["splits"]
     y_str = np.array([str(v) for v in y])
 
-    va_mask = splits == "validation"
-    te_mask = splits == "test"
+    is_v4 = data["is_v4_base"] if "is_v4_base" in data.files else np.ones(len(y), dtype=bool)
+    va_mask = is_v4 & (splits == "validation")
+    te_mask = is_v4 & (splits == "test")
 
     X_va = np.vstack([transform_sequences(seq) for seq in X[va_mask]])
     X_te = np.vstack([transform_sequences(seq) for seq in X[te_mask]])
