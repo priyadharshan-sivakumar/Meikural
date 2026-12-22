@@ -1,4 +1,4 @@
-﻿import os
+import os
 import re
 import time
 import shutil
@@ -14,6 +14,12 @@ import numpy as np
 from signova_features import transform_sequences
 from isl_translator import translate_gloss_hybrid
 from emotion_tracker import MeiEmotionTracker
+from prediction_gate import (
+    DEFAULT_MIN_CONFIDENCE,
+    DEFAULT_MIN_MARGIN,
+    UNKNOWN_LABEL,
+    gate_predictions,
+)
 
 BASE_DIR = Path(__file__).resolve().parent
 MODEL_PATH = BASE_DIR / "models" / "signova_et_v4.pkl"
@@ -26,7 +32,8 @@ MAX_GESTURE_FRAMES = 90
 END_NO_HAND_FRAMES = 8
 NUM_HANDS = 2
 
-MIN_SENTENCE_CONFIDENCE = 0.25
+MIN_SENTENCE_CONFIDENCE = DEFAULT_MIN_CONFIDENCE
+MIN_TOP2_MARGIN = DEFAULT_MIN_MARGIN
 SPEAK_EACH_WORD = True
 
 CAMERA_WIDTH = 320
@@ -169,11 +176,19 @@ def main():
         probs = model.predict_proba(features)[0]
         top3_idx = np.argsort(probs)[::-1][:3]
 
-        best_idx = top3_idx[0]
-        last_prediction = str(classes[best_idx])
-        last_confidence = float(probs[best_idx])
+        preds = [
+            {"label": str(classes[i]), "confidence": float(probs[i])}
+            for i in top3_idx
+        ]
+        decision = gate_predictions(
+            preds,
+            min_conf=MIN_SENTENCE_CONFIDENCE,
+            min_margin=MIN_TOP2_MARGIN,
+        )
+        last_prediction = decision.label if decision.accepted else UNKNOWN_LABEL
+        last_confidence = decision.confidence
 
-        if last_confidence >= MIN_SENTENCE_CONFIDENCE:
+        if decision.accepted:
             sentence_words.append(last_prediction)
             translated_sentence = ""
             if SPEAK_EACH_WORD:

@@ -12,11 +12,11 @@ license-files = ["LICENSE"]
 requires-python = ">=3.11"
 
 [tool.setuptools]
-py-modules = ["signova_features", "isl_translator", "emotion_tracker"]
+py-modules = ["signova_features", "isl_translator", "emotion_tracker", "prediction_gate", "language_adapters"]
 
 [tool.ruff]
 line-length = 100
-exclude = [".venv", "Visualizations", "models", "docs"]
+exclude = [".venv", "Visualizations", "models", "docs", "notebooks"]
 
 [tool.ruff.lint]
 # Start with syntax and undefined-name checks; widen to ["E", "F", "I"] once older scripts are cleaned up
